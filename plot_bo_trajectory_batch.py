@@ -30,20 +30,20 @@ PROJECT_ROOT = Path(r"C:\Thesis\Paper2\Online_Rebuttal\OnlineTaskScheduling-BO")
 # Add or remove paths as needed. All 12 are included by default:
 # 3 algorithms (MAST, MTSA, MTPA) x 4 models (comm, Amdahl, General, Roofline).
 CSV_PATHS = [
-    PROJECT_ROOT / "Area" / "BO_MAST" / "combo_results_comm.csv",
-    PROJECT_ROOT / "Area" / "BO_MAST" / "combo_results_Amdahl.csv",
-    PROJECT_ROOT / "Area" / "BO_MAST" / "combo_results_General.csv",
-    PROJECT_ROOT / "Area" / "BO_MAST" / "combo_results_Roofline.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MAST" / "combo_results_comm.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MAST" / "combo_results_Amdahl.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MAST" / "combo_results_General.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MAST" / "combo_results_Roofline.csv",
 
-    PROJECT_ROOT / "Area" / "BO_MTSA" / "combo_results_comm.csv",
-    PROJECT_ROOT / "Area" / "BO_MTSA" / "combo_results_Amdahl.csv",
-    PROJECT_ROOT / "Area" / "BO_MTSA" / "combo_results_General.csv",
-    PROJECT_ROOT / "Area" / "BO_MTSA" / "combo_results_Roofline.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTSA" / "combo_results_comm.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTSA" / "combo_results_Amdahl.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTSA" / "combo_results_General.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTSA" / "combo_results_Roofline.csv",
 
-    PROJECT_ROOT / "Area" / "BO_MTPA" / "combo_results_comm.csv",
-    PROJECT_ROOT / "Area" / "BO_MTPA" / "combo_results_Amdahl.csv",
-    PROJECT_ROOT / "Area" / "BO_MTPA" / "combo_results_General.csv",
-    PROJECT_ROOT / "Area" / "BO_MTPA" / "combo_results_Roofline.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTPA" / "combo_results_comm.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTPA" / "combo_results_Amdahl.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTPA" / "combo_results_General.csv",
+    PROJECT_ROOT / "FCFS" / "BO_MTPA" / "combo_results_Roofline.csv",
 ]
 
 N_INITIAL = 20               # First N evaluations plotted as black X's
@@ -90,7 +90,7 @@ def expanded_limits(values: pd.Series, fixed_limits):
 
 
 def default_output_path(csv_path: Path) -> Path:
-    """Mirror subfolders: Area/BO_MAST/combo_results_comm.csv -> BO_Trajectory/Area/BO_MAST/comm/*.png."""
+    """Mirror subfolders: FCFS/BO_MAST/combo_results_comm.csv -> BO_Trajectory/FCFS/BO_MAST/comm/*.png."""
     csv_path = csv_path.resolve()
     root = next((p for p in csv_path.parents if p.name.casefold() == "onlinetaskscheduling-bo"), None)
     if root is None:
