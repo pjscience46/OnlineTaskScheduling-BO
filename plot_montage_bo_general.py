@@ -23,8 +23,8 @@ from sklearn.gaussian_process.kernels import Matern, ConstantKernel as C, WhiteK
 
 # -------------- EDIT THESE PATHS IF NEEDED --------------
 PROJECT_ROOT = Path(r"C:\Thesis\Paper2\Online_Rebuttal\OnlineTaskScheduling-BO")
-CSV_PATH = PROJECT_ROOT / "MONTAGE" / "FCFS" / "BO_MAST" / "combo_results_General.csv"
-OUTPUT_DIR = PROJECT_ROOT / "MONTAGE" / "FCFS" / "BO_MAST" / "BO_plot"
+CSV_PATH = PROJECT_ROOT / "CYBER" / "FCFS" / "BO_MAST" / "combo_results_General.csv"
+OUTPUT_DIR = PROJECT_ROOT / "CYBER" / "FCFS" / "BO_MAST" / "BO_plot"
 # ---------------------------------------------------------
 
 GRID_N = 240
