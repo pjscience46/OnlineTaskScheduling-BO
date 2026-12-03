@@ -1,3 +1,6 @@
+#This is the code used to generate trajectories including all explored points while this is old file, new file is created to 
+#draw trajectory only up to optimal point and avoid later explored points to include in JPDC Rebuttal doc
+
 """Plot BO trajectories for MULTIPLE combo_results CSV files in one run.
 
 Each CSV generates one PNG file (no PDF) under the matching BO_Trajectory
