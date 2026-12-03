@@ -114,20 +114,52 @@ def compute_and_save( result_directory,model_name,mu,alpha,beta,gamma,version,wr
         model = CommunicationModel()
 
     # Load combinations.csv into a DataFrame
-    combinations_df = pd.read_csv('combinations.csv')
+   # combinations_df = pd.read_csv('combinations.csv')
+    combinations_df = pd.read_csv("LIGO/Ligo_combinations.csv")
     # Loop through each row in the DataFrame
     row_number = 0
     max_makespan_ratio = float("-inf")
-    for index, row in combinations_df.iterrows():     
-        P = int(row['P'])
-        n = int(row['n'])
-        i = int(row['Index'])
-        daggen_file = "CYBER/"+"GRAPHS/" + 'n'+ "=" +str(n) + "/" + "Cyber_output_"+ str(i) + ".csv"
-        node_file = "CYBER/"+"TASKS/n=" + str(n) + "/" + str(i) + ".csv"
-        nodes = load_nodes_from_csv(node_file) #w,p,c,d list
+    # for index, row in combinations_df.iterrows():     
+    #     P = int(row['P'])
+    #     n = int(row['n'])
+    #     i = int(row['Index'])
+    #     daggen_file = "CYBER/"+"GRAPHS/" + 'n'+ "=" +str(n) + "/" + "Cyber_output_"+ str(i) + ".csv"
+    #     node_file = "CYBER/"+"TASKS/n=" + str(n) + "/" + str(i) + ".csv"
+    #     nodes = load_nodes_from_csv(node_file) #w,p,c,d list
+    #     edges = extract_dependencies_from_csv(daggen_file)
+    #     task_graph = Graph(nodes, edges) #generate task graphs       
+    #     adjacency = task_graph.get_adjacency()
+# code for real world workflow as only 100 instances are being used
+    for index, row in combinations_df.iterrows():
+        P = int(row["P"])
+        i = index + 1
+
+        # Corresponding LIGO graph and task files
+        daggen_file = f"LIGO/GRAPHS/Ligo_output_{i}.csv"
+        node_file = f"LIGO/Tasks/{i}.csv"
+
+        # Load task parameters
+        nodes = load_nodes_from_csv(node_file)
+
+        # Automatically determine number of tasks
+        n = len(nodes)
+
+        # Load graph dependencies
         edges = extract_dependencies_from_csv(daggen_file)
-        task_graph = Graph(nodes, edges) #generate task graphs       
+
+        # Verify dependency indices
+        if any(
+            not (0 <= u < n and 0 <= v < n)
+            for u, v in edges
+        ):
+            raise ValueError(
+                f"Invalid task indices in graph {i}"
+            )
+
+        # Generate task graph
+        task_graph = Graph(nodes, edges)
         adjacency = task_graph.get_adjacency()
+
         #opt time is max (Amin/p , cmin)
         time_opt = task_graph.get_T_opt(P, adjacency, speedup_model=model)
         # three Algorithms

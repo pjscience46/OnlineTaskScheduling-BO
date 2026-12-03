@@ -65,9 +65,9 @@ else:
 # Input paths. The selected model/algorithm/priority determine output folders.
 # -------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
-WORKLOAD_DIR = SCRIPT_DIR / "CYBER"
+WORKLOAD_DIR = SCRIPT_DIR / "LIGO"
 SEED_CSV = SCRIPT_DIR / "previous_BO_samples.csv"
-COMBINATIONS_CSV = SCRIPT_DIR / "combinations.csv"
+COMBINATIONS_CSV = WORKLOAD_DIR / "Ligo_combinations.csv"
 
 ALGORITHM_INFO = {
     0: ("MAST", "beta"),
@@ -361,31 +361,83 @@ def unique_evaluation_csv(directory: Path, filename: str) -> Path:
 
 
 def load_workload_configuration():
-    """Validate LIGO graph/task inputs before consuming BO evaluations."""
-    if not COMBINATIONS_CSV.is_file():
-        raise FileNotFoundError(f"Missing workload configuration: {COMBINATIONS_CSV}")
-    combinations = pd.read_csv(COMBINATIONS_CSV)
-    required = {"P", "n", "Index"}
-    if not required.issubset(combinations.columns):
-        raise ValueError(f"{COMBINATIONS_CSV} must include columns: P,n,Index")
-    if combinations.empty:
-        raise ValueError(f"Empty combinations file: {COMBINATIONS_CSV}")
+    """Load one fixed P per LIGO graph; derive Index and n from file order.
 
-    # The user's Pegasus graph indices are 1-based; task CSV indexing
-    # must match the same Index values in combinations.csv.
-    for _, row in combinations.iterrows():
-        n = int(row["n"])
-        index = int(row["Index"])
-        graph = WORKLOAD_DIR / "GRAPHS" / f"n={n}" / f"Cyber_output_{index}.csv"
-        task = WORKLOAD_DIR / "Tasks" / f"n={n}" / f"{index}.csv"
+    LIGO/Ligo_combinations.csv has exactly one column: P, and 100 rows.
+    CSV row 1 -> Ligo_output_1.csv + Tasks/1.csv, etc.
+    Returns a dataframe containing P, n, Index, preserving the existing
+    scheduler loop while making the input configuration deterministic.
+    """
+    if not COMBINATIONS_CSV.is_file():
+        raise FileNotFoundError(f"Missing processor configuration file: {COMBINATIONS_CSV}")
+
+    combinations = pd.read_csv(COMBINATIONS_CSV, encoding="utf-8-sig")
+    if list(combinations.columns) != ["P"]:
+        raise ValueError(f"{COMBINATIONS_CSV} must have exactly one column: P")
+    if len(combinations) != 100:
+        raise ValueError(
+            f"Expected exactly 100 processor configurations in {COMBINATIONS_CSV}; "
+            f"found {len(combinations)}"
+        )
+
+    # Optional, but strongly recommended: check the original graph sizes.
+    manifest_path = WORKLOAD_DIR / "graph_manifest.csv"
+    manifest_sizes = None
+    if manifest_path.is_file():
+        manifest = pd.read_csv(manifest_path)
+        if not {"Index", "n"}.issubset(manifest.columns):
+            raise ValueError(f"{manifest_path} must include Index and n columns")
+        if manifest["Index"].duplicated().any():
+            raise ValueError(f"Duplicate graph Index values in {manifest_path}")
+        manifest_sizes = {
+            int(row["Index"]): int(row["n"])
+            for _, row in manifest.iterrows()
+        }
+
+    # Check input files once before BO begins, not on every parameter trial.
+    configurations = []
+    for i, raw_p in enumerate(combinations["P"], start=1):
+        try:
+            numeric_p = float(raw_p)
+            if not math.isfinite(numeric_p) or numeric_p <= 0 or not numeric_p.is_integer():
+                raise ValueError()
+            P = int(numeric_p)
+        except (TypeError, ValueError):
+            raise ValueError(f"Invalid integer processor count at row {i + 1}: {raw_p!r}") from None
+
+        graph = WORKLOAD_DIR / "GRAPHS" / f"Ligo_output_{i}.csv"
+        task = WORKLOAD_DIR / "Tasks" / f"{i}.csv"
         if not graph.is_file():
-            raise FileNotFoundError(f"Cyber graph missing: {graph}")
+            raise FileNotFoundError(f"LIGO graph missing: {graph}")
         if not task.is_file():
-            raise FileNotFoundError(
-                f"Cyber task parameters missing: {task}\n"
-                "Supply the corresponding Cyber/Tasks file before running BO."
-            )
-    return combinations
+            raise FileNotFoundError(f"LIGO task parameters missing: {task}")
+
+        # A task row corresponds to task ID row_number (starting at 1).
+        with task.open("r", newline="", encoding="utf-8-sig") as f:
+            reader = csv.reader(f)
+            header = next(reader, None)
+            if not header or header[:4] != ["w", "p", "d", "c"]:
+                raise ValueError(f"Expected task CSV columns w,p,d,c in {task}")
+            n = 0
+            for line_number, values in enumerate(reader, start=2):
+                if len(values) != len(header):
+                    raise ValueError(f"Malformed task row {line_number} in {task}")
+                n += 1
+        if n == 0:
+            raise ValueError(f"No tasks in {task}")
+
+        if manifest_sizes is not None:
+            if i not in manifest_sizes:
+                raise ValueError(f"Graph index {i} missing in {manifest_path}")
+            if n != manifest_sizes[i]:
+                raise ValueError(
+                    f"Graph {i}: manifest n={manifest_sizes[i]}, "
+                    f"but {task.name} has {n} tasks"
+                )
+
+        configurations.append({"P": P, "n": n, "Index": i})
+
+    return pd.DataFrame(configurations, columns=["P", "n", "Index"])
 
 # -------------------------------
 # Speedup model selected by the user (same mapping as utils.compute_and_save)
@@ -400,9 +452,9 @@ MODEL_CLASSES = {
 # -------------------------------
 # Evaluation
 # -------------------------------
-def compute_and_save_cyber(result_directory, priority_num, mu, alpha,
+def compute_and_save_ligo(result_directory, priority_num, mu, alpha,
                           beta, gamma, version, writer):
-    """Existing scheduler objective, but with Cyber instead of DAGGEN paths.
+    """Existing scheduler objective for LIGO DAGs and fixed P assignments.
 
     Uses the same objective (worst makespan ratio), algorithm calls,
     task loader and graph parser as the user's original utils.py.
@@ -417,8 +469,8 @@ def compute_and_save_cyber(result_directory, priority_num, mu, alpha,
         P = int(row["P"])
         n = int(row["n"])
         i = int(row["Index"])
-        dag_file = WORKLOAD_DIR / "GRAPHS" / f"n={n}" / f"Cyber_output_{i}.csv"
-        node_file = WORKLOAD_DIR / "Tasks" / f"n={n}" / f"{i}.csv"
+        dag_file = WORKLOAD_DIR / "GRAPHS" / f"Ligo_output_{i}.csv"
+        node_file = WORKLOAD_DIR / "Tasks" / f"{i}.csv"
 
         nodes = load_nodes_from_csv(str(node_file))
         if len(nodes) != n:
@@ -472,7 +524,7 @@ def evaluate_one_combination_return_value(p1: float,
         writer = csv.writer(f)
         writer.writerow(["P", "n", "Algorithm Time", "Optimal Time", "Makespan Ratio"])
         with ThreadPoolExecutor() as executor:
-            future = executor.submit(compute_and_save_cyber,
+            future = executor.submit(compute_and_save_ligo,
                                      result_directory, priority_num, mu,
                                      alpha, beta, gamma, version, writer)
             combo_max_value = future.result()

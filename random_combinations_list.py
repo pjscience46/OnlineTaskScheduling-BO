@@ -31,4 +31,19 @@ while len(result) < 1000:  # Ensure exactly 1000 unique entries
 df = pd.DataFrame(result, columns=["P", "n","Index"])
 df.to_csv('combinations.csv', index=False)
 
+# ## Code to generate random combinations for Ligo real-world workflow
+# import os
+# import csv
 
+# P_values = [128, 256, 512, 1024, 2048, 4096, 8192]
+
+# os.makedirs("LIGO", exist_ok=True)
+
+# with open("LIGO/Ligo_combinations.csv", "w", newline="") as f:
+#     writer = csv.writer(f)
+#     writer.writerow(["P"])
+
+#     for i in range(100):
+#         writer.writerow([P_values[i % len(P_values)]])
+
+# print("Generated LIGO/Ligo_combinations.csv with 100 P values.")
