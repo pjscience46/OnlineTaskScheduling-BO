@@ -1,4 +1,4 @@
-"""CSV-initialized Bayesian optimization on Pegasus MONTAGE DAGs.
+"""CSV-initialized Bayesian optimization on Pegasus CYBER DAGs.
 
 Input: previous_BO_samples.csv with EXACTLY two columns: P1,P2.
 Every row is evaluated first (even repeated rows); no N_INITIAL/random draws.
@@ -6,7 +6,7 @@ The original GP / LCB / patience / max-evals logic is retained.
 For FAIR, P2 may be blank and is ignored. Old y-values are NEVER reused.
 
 Model number, algorithm version and priority are all selected interactively.
-MONTAGE graph and task CSVs are loaded from MONTAGE/GRAPHS and MONTAGE/Tasks.
+CYBER graph and task CSVs are loaded from CYBER/GRAPHS and CYBER/Tasks.
 """
 
 import os
@@ -40,7 +40,7 @@ priority_num = int(input("Enter the Priority Number [0-FCFS, 1-Allocation, 2-Len
 
 # Model number selects the actual speedup model, as in the original
 # utils.compute_and_save() function. task.py expects a speedup_model
-# argument; MONTAGE/Tasks CSVs hold only w,p,d,c, not model objects.
+# argument; CYBER/Tasks CSVs hold only w,p,d,c, not model objects.
 MODEL_INFO = {
     0: "Roofline",
     1: "Amdahl",
@@ -65,9 +65,9 @@ else:
 # Input paths. The selected model/algorithm/priority determine output folders.
 # -------------------------------------------------------
 SCRIPT_DIR = Path(__file__).resolve().parent
-WORKLOAD_DIR = SCRIPT_DIR / "MONTAGE"
+WORKLOAD_DIR = SCRIPT_DIR / "CYBER"
 SEED_CSV = SCRIPT_DIR / "previous_BO_samples.csv"
-COMBINATIONS_CSV = WORKLOAD_DIR / "Montage_combinations.csv"
+COMBINATIONS_CSV = WORKLOAD_DIR / "Cyber_combinations.csv"
 
 ALGORITHM_INFO = {
     0: ("MAST", "beta"),
@@ -311,7 +311,7 @@ def load_previous_samples(path: Path, fair: bool) -> list:
     """Read all P1,P2 rows in file order. No fixed count, no deduplication.
 
     Previous makespan ratios are NOT loaded; each row is evaluated again
-    on the current MONTAGE workload. For FAIR, P2 may be empty and is ignored.
+    on the current CYBER workload. For FAIR, P2 may be empty and is ignored.
     """
     if not path.is_file():
         raise FileNotFoundError(f"Initial sample CSV not found: {path}")
@@ -361,10 +361,10 @@ def unique_evaluation_csv(directory: Path, filename: str) -> Path:
 
 
 def load_workload_configuration():
-    """Load one fixed P per MONTAGE graph; derive Index and n from file order.
+    """Load one fixed P per CYBER graph; derive Index and n from file order.
 
-    MONTAGE/Montage_combinations.csv has exactly one column: P, and 100 rows.
-    CSV row 1 -> Montage_output_1.csv + Tasks/1.csv, etc.
+    CYBER/Cyber_combinations.csv has exactly one column: P, and 100 rows.
+    CSV row 1 -> Cyber_output_1.csv + Tasks/1.csv, etc.
     Returns a dataframe containing P, n, Index, preserving the existing
     scheduler loop while making the input configuration deterministic.
     """
@@ -405,12 +405,12 @@ def load_workload_configuration():
         except (TypeError, ValueError):
             raise ValueError(f"Invalid integer processor count at row {i + 1}: {raw_p!r}") from None
 
-        graph = WORKLOAD_DIR / "GRAPHS" / f"Montage_output_{i}.csv"
+        graph = WORKLOAD_DIR / "GRAPHS" / f"Cyber_output_{i}.csv"
         task = WORKLOAD_DIR / "Tasks" / f"{i}.csv"
         if not graph.is_file():
-            raise FileNotFoundError(f"MONTAGE graph missing: {graph}")
+            raise FileNotFoundError(f"CYBER graph missing: {graph}")
         if not task.is_file():
-            raise FileNotFoundError(f"MONTAGE task parameters missing: {task}")
+            raise FileNotFoundError(f"CYBER task parameters missing: {task}")
 
         # A task row corresponds to task ID row_number (starting at 1).
         with task.open("r", newline="", encoding="utf-8-sig") as f:
@@ -454,7 +454,7 @@ MODEL_CLASSES = {
 # -------------------------------
 def compute_and_save_ligo(result_directory, priority_num, mu, alpha,
                           beta, gamma, version, writer):
-    """Existing scheduler objective for MONTAGE DAGs and fixed P assignments.
+    """Existing scheduler objective for CYBER DAGs and fixed P assignments.
 
     Uses the same objective (worst makespan ratio), algorithm calls,
     task loader and graph parser as the user's original utils.py.
@@ -469,7 +469,7 @@ def compute_and_save_ligo(result_directory, priority_num, mu, alpha,
         P = int(row["P"])
         n = int(row["n"])
         i = int(row["Index"])
-        dag_file = WORKLOAD_DIR / "GRAPHS" / f"Montage_output_{i}.csv"
+        dag_file = WORKLOAD_DIR / "GRAPHS" / f"Cyber_output_{i}.csv"
         node_file = WORKLOAD_DIR / "Tasks" / f"{i}.csv"
 
         nodes = load_nodes_from_csv(str(node_file))

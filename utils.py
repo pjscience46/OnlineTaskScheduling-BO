@@ -115,7 +115,7 @@ def compute_and_save( result_directory,model_name,mu,alpha,beta,gamma,version,wr
 
     # Load combinations.csv into a DataFrame
    # combinations_df = pd.read_csv('combinations.csv')
-    combinations_df = pd.read_csv("MONTAGE/Montage_combinations.csv")
+    combinations_df = pd.read_csv("CYBER/Cyber_combinations.csv")
     # Loop through each row in the DataFrame
     row_number = 0
     max_makespan_ratio = float("-inf")
@@ -134,9 +134,9 @@ def compute_and_save( result_directory,model_name,mu,alpha,beta,gamma,version,wr
         P = int(row["P"])
         i = index + 1
 
-        # Corresponding MONTAGE graph and task files
-        daggen_file = f"MONTAGE/GRAPHS/Montage_output_{i}.csv"
-        node_file = f"MONTAGE/Tasks/{i}.csv"
+        # Corresponding CYBER graph and task files
+        daggen_file = f"CYBER/GRAPHS/Cyber_output_{i}.csv"
+        node_file = f"CYBER/Tasks/{i}.csv"
 
         # Load task parameters
         nodes = load_nodes_from_csv(node_file)
